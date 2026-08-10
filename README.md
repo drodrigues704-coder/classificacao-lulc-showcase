@@ -1,0 +1,147 @@
+# Classificação Assistida de Uso e Ocupação do Solo — Vieira do Minho
+
+**Este é um repositório de demonstração (portfólio técnico).** Mostra a
+metodologia, os resultados e o processo de validação de um serviço de
+classificação de uso e ocupação do solo (LULC) desenvolvido e testado para
+o concelho de Vieira do Minho, Portugal. O pipeline de processamento
+(scripts, dados de treino, parametrizações) é conhecimento técnico
+proprietário e não está incluído aqui — para uma proposta de serviço para
+outra área, contactar diretamente.
+
+## O que é
+
+Classificação de uso e ocupação do solo combinando pontos de treino
+levantados em campo (RTK), imagens Sentinel-1/2 (Google Earth Engine),
+modelos de elevação (DEM/DSM/DTM), nuvens de pontos LiDAR e cartografia
+oficial (COSc 2024, DGT), classificados com um Random Forest.
+
+## Classes
+
+| Classe | Descrição |
+|---|---|
+| Água | Linhas e massas de água |
+| Urbano | Zonas edificadas + caminhos não pavimentados |
+| Agrícola | Culturas agrícolas |
+| Invasoras | Espécies exóticas invasoras (*Acacia dealbata*, *A. melanoxylon*, *Robinia pseudoacacia*) |
+| Coníferas | Resinosas (*Pinus pinaster*, *P. sylvestris*, *Cedrus* sp., etc.) |
+| Caducifólias | Folhosas caducas não-invasoras (*Quercus robur*, *Q. rubra*, *Castanea sativa*, *Betula celtiberica*, etc.) |
+| Eucalipto | *Eucalyptus globulus* (mantido separado — dominante economicamente, distinto espectralmente) |
+| Mato/Veg. rasteira | Vegetação arbustiva rasteira |
+| Rocha | Afloramentos rochosos |
+| Solo nu/pouca veg | Solo exposto ou com vegetação esparsa |
+
+A taxonomia agrupa por **função/estrutura** em vez de espécie, para
+maximizar o número de pontos de treino por classe e evitar classes
+residuais heterogéneas.
+
+## Metodologia (resumo)
+
+1. **Pontos de treino**: levantamento RTK em campo, com triagem de pureza
+   espectral (rejeita pontos cuja vizinhança de 3x3 pixeis Sentinel-2 é
+   heterogénea — provável pixel misto).
+2. **Features**: bandas Sentinel-2 + índices espectrais + fenologia anual
+   e mensal + Sentinel-1 (VV/VH) + DEM (elevação/declive/orientação de
+   vertente) + altura de vegetação (DSM−DTM) + estrutura 3D do dossel via
+   LiDAR (percentis de altura, perfil vertical por camada, intensidade,
+   rugosidade) + COSc 2024. Conjunto de features reduzido por importância
+   de permutação testada por validação cruzada (não por ranking simples).
+3. **Modelo**: Random Forest, hiperparâmetros escolhidos por validação
+   cruzada em **blocos espaciais** (não pontos individuais — evita que
+   autocorrelação espacial infle a acurácia aparente).
+4. **Pós-processamento**: correção de contradições com cartografia oficial
+   para água, e agregação de estradões/caminhos não pavimentados a Urbano
+   (mesma assinatura espectral que solo nu, resolvido por sobreposição
+   vetorial em vez de pedir ao classificador para distinguir).
+5. **Avaliação independente**: nested cross-validation espacial — a escolha
+   de hiperparâmetros nunca vê os pontos usados para reportar a métrica
+   final.
+
+## Resultados
+
+733 pontos de treino, 10 classes, avaliados por validação cruzada em
+blocos espaciais e por nested cross-validation.
+
+| | CV normal | Avaliação independente |
+|---|---|---|
+| Acurácia | 70.7% | 70.0% |
+| Kappa | 0.671 | 0.663 |
+| F1-macro | 0.720 | 0.715 |
+
+Para contexto: é um resultado sólido para classificação de uso do solo a
+10 m de resolução com 10 categorias, obtido com validação mais exigente
+do que a habitual — não é, nem se apresenta como, precisão cadastral.
+
+Desempenho por classe (avaliação independente):
+
+| Classe | F1 | Classe | F1 |
+|---|---|---|---|
+| Água | 1.00 | Mato/Veg. rasteira | 0.68 |
+| Eucalipto | 0.76 | Rocha | 0.66 |
+| Agrícola | 0.75 | Coníferas | 0.63 |
+| Caducifólias | 0.74 | Invasoras | 0.61 |
+| Urbano | 0.74 | Solo nu/pouca veg | 0.57 |
+
+## Exemplo de resultado
+
+![Mapa de classificação de Vieira do Minho](output/mapa_classificacao_definitivo.png)
+
+## Auditoria metodológica: o processo importa mais do que o número
+
+Este projeto foi sujeito a duas rondas de auditoria técnica externa
+independente, cada uma questionando possíveis fontes de otimismo nos
+resultados reportados. Em vez de responder só por argumento, cada
+suspeita foi testada com reruns reais, e as conclusões — incluindo as que
+reduziram a confiança em números já publicados — foram documentadas
+abertamente:
+
+- **Seleção de features dentro da avaliação independente**: a poda de
+  features tinha sido feita uma vez com o dataset completo, não repetida
+  a cada partição da validação. Testado com seleção de features
+  totalmente aninhada: o F1-macro honesto desce de 0.715 para **0.683**.
+- **Triagem de pureza espectral dos pontos de treino**: remove
+  sistematicamente o top 20% mais heterogéneo por classe — um corte
+  relativo, não um limiar absoluto. Sem essa triagem, o F1-macro desce
+  para **0.672** — a maior fonte de otimismo identificada.
+- **Um bug real de codificação** (desencontro entre como o treino e a
+  classificação da imagem completa tratavam a ausência de retorno LiDAR
+  sobre água) foi identificado e corrigido, com melhoria confirmada por
+  medição direta antes/depois.
+- Outras verificações (splitter de validação cruzada inconsistente entre
+  scripts, sensibilidade ao tamanho dos blocos espaciais, exclusão de
+  pontos duvidosos) também documentadas, com o efeito medido em cada uma.
+
+**Intervalo honesto de desempenho esperado em dados novos: ~67-72% de
+acurácia / ~0.62-0.67 de kappa** — um intervalo, não um número único
+otimizado para parecer melhor.
+
+## Limitações conhecidas
+
+Rocha/Mato/Solo nu continuam com sobreposição espectral parcial (mistura
+sub-pixel real no terreno, não resolvida por mais pontos de treino).
+Coníferas/Eucalipto/Caducifólias/Invasoras também se confundem entre si em
+menor grau — várias abordagens de fenologia adicional foram testadas e
+descartadas por não ajudarem de forma consistente; a estrutura 3D via
+LiDAR foi a que teve o maior impacto real.
+
+Os pontos de treino RTK tendem a concentrar-se perto de estradas/caminhos
+e terreno acessível — uma limitação física do posicionamento por
+satélite sob copa densa ou em encostas íngremes, não uma falha de
+metodologia de campo.
+
+## Sobre este repositório
+
+Este é um showcase técnico, não o repositório de produção. O pipeline
+completo (scripts de processamento, dados de treino, parametrizações,
+scripts de diagnóstico e auditoria) é conhecimento técnico proprietário e
+não é disponibilizado aqui. As imagens em `output/` são exemplos do mapa
+final de Vieira do Minho.
+
+Para uma proposta de serviço de classificação LULC para outra área,
+contactar: Daniel Rodrigues [email / telefone a preencher]
+
+---
+
+© Daniel Rodrigues. Todos os direitos reservados. Este conteúdo é
+disponibilizado para fins de demonstração e avaliação de competências —
+não inclui licença de uso, reprodução ou exploração comercial da
+metodologia, código ou dados subjacentes.

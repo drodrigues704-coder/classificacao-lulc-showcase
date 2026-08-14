@@ -154,7 +154,7 @@ não é disponibilizado aqui. As imagens em `output/` são exemplos do mapa
 final de Vieira do Minho.
 
 Para uma proposta de serviço de classificação LULC para outra área,
-contactar: Daniel Rodrigues [email / telefone a preencher]
+contactar: Daniel Rodrigues [drodrigues704@gmail.com / 963 240 494]
 
 ---
 

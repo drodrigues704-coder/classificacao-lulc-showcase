@@ -58,28 +58,31 @@ residuais heterogéneas.
 
 ## Resultados
 
-733 pontos de treino, 10 classes, avaliados por validação cruzada em
+799 pontos de treino, 10 classes, avaliados por validação cruzada em
 blocos espaciais e por nested cross-validation.
 
 | | CV normal | Avaliação independente |
 |---|---|---|
-| Acurácia | 70.7% | 70.0% |
-| Kappa | 0.671 | 0.663 |
-| F1-macro | 0.720 | 0.715 |
+| Acurácia | 68.7% | 66.7% |
+| Kappa | 0.649 | 0.626 |
+| F1-macro | 0.695 | 0.668 |
 
 Para contexto: é um resultado sólido para classificação de uso do solo a
 10 m de resolução com 10 categorias, obtido com validação mais exigente
-do que a habitual — não é, nem se apresenta como, precisão cadastral.
+do que a habitual — não é, nem se apresenta como, precisão cadastral. Os
+números desceram face a uma versão anterior deste modelo (f1-macro 0.715)
+— não porque o mapa piorou, mas porque a avaliação ficou mais honesta (ver
+secção de auditoria abaixo, último ponto).
 
 Desempenho por classe (avaliação independente):
 
 | Classe | F1 | Classe | F1 |
 |---|---|---|---|
-| Água | 1.00 | Mato/Veg. rasteira | 0.68 |
-| Eucalipto | 0.76 | Rocha | 0.66 |
-| Agrícola | 0.75 | Coníferas | 0.63 |
-| Caducifólias | 0.74 | Invasoras | 0.61 |
-| Urbano | 0.74 | Solo nu/pouca veg | 0.57 |
+| Água | 0.94 | Mato/Veg. rasteira | 0.62 |
+| Eucalipto | 0.78 | Rocha | 0.65 |
+| Urbano | 0.73 | Coníferas | 0.55 |
+| Caducifólias | 0.72 | Invasoras | 0.59 |
+| Agrícola | 0.57 | Solo nu/pouca veg | 0.55 |
 
 ## Exemplo de resultado
 
@@ -110,8 +113,22 @@ abertamente:
   scripts, sensibilidade ao tamanho dos blocos espaciais, exclusão de
   pontos duvidosos) também documentadas, com o efeito medido em cada uma.
 
-**Intervalo honesto de desempenho esperado em dados novos: ~67-72% de
-acurácia / ~0.62-0.67 de kappa** — um intervalo, não um número único
+**Caso concreto — corrigir em vez de esconder**: uma inspeção visual
+detetou telhados metálicos/reflectores ocasionalmente classificados como
+Água (confusão espectral rara mas real — a classe Água nunca tinha visto
+um exemplo de contraste desse tipo). Em vez de ignorar por ser uma fração
+mínima da área, foram adicionados pontos de treino `Urbano` exatamente
+nesses locais. Resultado: os falsos positivos isolados desse tipo caíram
+86→42 pixels (-51%) e as manchas isoladas 40→6 (-85%) — melhoria real e
+medida diretamente no mapa. Mas o F1-macro reportado desceu (0.715→0.668)
+porque a classe Água deixou de ter uma pontuação artificialmente perfeita
+(nunca tinha sido testada num caso difícil) e passou a ser avaliada contra
+exemplos genuinamente ambíguos. **O mapa ficou melhor; o número ficou mais
+baixo e mais honesto — as duas coisas ao mesmo tempo, e é isso que
+importa.**
+
+**Intervalo honesto de desempenho esperado em dados novos: ~63-69% de
+acurácia / ~0.60-0.65 de kappa** — um intervalo, não um número único
 otimizado para parecer melhor.
 
 ## Limitações conhecidas

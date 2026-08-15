@@ -127,6 +127,13 @@ exemplos genuinamente ambíguos. **O mapa ficou melhor; o número ficou mais
 baixo e mais honesto — as duas coisas ao mesmo tempo, e é isso que
 importa.**
 
+**Segmentação (OBIA) testada, resultado neutro**: uma sugestão externa
+propunha classificação por objeto/segmento em vez de pixel a pixel.
+Testado de forma barata (valor médio espectral do segmento SNIC + tamanho
+do segmento, adicionados como features): efeito nulo (+0.001 no
+f1-macro, dentro do ruído) — nem ajuda nem piora. Redundante com a
+fenologia e a estrutura LiDAR já usadas, não com o problema de fundo.
+
 **Intervalo honesto de desempenho esperado em dados novos: ~63-69% de
 acurácia / ~0.60-0.65 de kappa** — um intervalo, não um número único
 otimizado para parecer melhor.

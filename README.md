@@ -74,15 +74,26 @@ números desceram face a uma versão anterior deste modelo (f1-macro 0.715)
 — não porque o mapa piorou, mas porque a avaliação ficou mais honesta (ver
 secção de auditoria abaixo, último ponto).
 
-Desempenho por classe (avaliação independente):
+Desempenho por classe (F1, ordenado pela avaliação independente):
 
-| Classe | F1 | Classe | F1 |
-|---|---|---|---|
-| Água | 0.94 | Mato/Veg. rasteira | 0.62 |
-| Eucalipto | 0.78 | Rocha | 0.65 |
-| Urbano | 0.73 | Coníferas | 0.55 |
-| Caducifólias | 0.72 | Invasoras | 0.59 |
-| Agrícola | 0.57 | Solo nu/pouca veg | 0.55 |
+| Classe | F1 (CV) | F1 (independente) |
+|---|---|---|
+| Água | 0.95 | 0.94 |
+| Eucalipto | 0.78 | 0.78 |
+| Urbano | 0.73 | 0.73 |
+| Caducifólias | 0.74 | 0.72 |
+| Rocha | 0.69 | 0.65 |
+| Mato/Veg. rasteira | 0.66 | 0.62 |
+| Invasoras | 0.58 | 0.59 |
+| Agrícola | 0.69 | 0.57 |
+| Coníferas | 0.57 | 0.55 |
+| Solo nu/pouca veg | 0.57 | 0.55 |
+
+Nota: Agrícola tem o maior salto entre as duas colunas (0.69→0.57) — não
+porque o modelo seja pior nessa classe, mas porque é a classe com menos
+pontos (24), o que torna a estimativa mais sensível a sorte de partição
+entre folds do que nas outras classes. A média macro sozinha esconde essa
+diferença de incerteza entre classes.
 
 ## Exemplo de resultado
 

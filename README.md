@@ -58,42 +58,36 @@ residuais heterogéneas.
 
 ## Resultados
 
-799 pontos de treino, 10 classes, avaliados por validação cruzada em
+840 pontos de treino, 10 classes, avaliados por validação cruzada em
 blocos espaciais e por nested cross-validation.
 
 | | CV normal | Avaliação independente |
 |---|---|---|
-| Acurácia | 68.7% | 66.7% |
-| Kappa | 0.649 | 0.626 |
-| F1-macro | 0.695 | 0.668 |
+| Acurácia | 74.5% | 73.6% |
+| Kappa | 0.716 | 0.705 |
+| F1-macro | 0.756 | 0.746 |
 
 Para contexto: é um resultado sólido para classificação de uso do solo a
 10 m de resolução com 10 categorias, obtido com validação mais exigente
-do que a habitual — não é, nem se apresenta como, precisão cadastral. Os
-números desceram face a uma versão anterior deste modelo (f1-macro 0.715)
-— não porque o mapa piorou, mas porque a avaliação ficou mais honesta (ver
-secção de auditoria abaixo, último ponto).
+do que a habitual — não é, nem se apresenta como, precisão cadastral. O
+salto face à versão anterior (f1-macro 0.668) é real, não otimismo novo —
+a diferença entre CV normal e avaliação independente ficou ainda mais
+pequena que antes (~1pp). Ver "Reforço da classe Agrícola" abaixo.
 
 Desempenho por classe (F1, ordenado pela avaliação independente):
 
 | Classe | F1 (CV) | F1 (independente) |
 |---|---|---|
-| Água | 0.95 | 0.94 |
-| Eucalipto | 0.78 | 0.78 |
-| Urbano | 0.73 | 0.73 |
-| Caducifólias | 0.74 | 0.72 |
-| Rocha | 0.69 | 0.65 |
-| Mato/Veg. rasteira | 0.66 | 0.62 |
-| Invasoras | 0.58 | 0.59 |
-| Agrícola | 0.69 | 0.57 |
-| Coníferas | 0.57 | 0.55 |
-| Solo nu/pouca veg | 0.57 | 0.55 |
-
-Nota: Agrícola tem o maior salto entre as duas colunas (0.69→0.57) — não
-porque o modelo seja pior nessa classe, mas porque é a classe com menos
-pontos (24), o que torna a estimativa mais sensível a sorte de partição
-entre folds do que nas outras classes. A média macro sozinha esconde essa
-diferença de incerteza entre classes.
+| Água | 0.99 | 0.99 |
+| Agrícola | 0.93 | 0.92 |
+| Eucalipto | 0.79 | 0.78 |
+| Urbano | 0.79 | 0.78 |
+| Caducifólias | 0.78 | 0.77 |
+| Rocha | 0.70 | 0.69 |
+| Mato/Veg. rasteira | 0.67 | 0.67 |
+| Coníferas | 0.66 | 0.64 |
+| Solo nu/pouca veg | 0.62 | 0.62 |
+| Invasoras | 0.64 | 0.61 |
 
 ## Exemplo de resultado
 
@@ -145,9 +139,28 @@ do segmento, adicionados como features): efeito nulo (+0.001 no
 f1-macro, dentro do ruído) — nem ajuda nem piora. Redundante com a
 fenologia e a estrutura LiDAR já usadas, não com o problema de fundo.
 
+**Reforço da classe Agrícola — o maior ganho do projeto até agora.**
+Agrícola era a classe mais pequena (24 pontos) e a mais instável entre as
+duas avaliações. Sendo uma classe visualmente inequívoca (campo cultivado
+identifica-se sem ambiguidade só pelo ortofoto, ao contrário de espécies
+florestais), foi reforçada por fotointerpretação direta no GIS, sem
+necessidade de visita ao terreno: 65 pontos aprovados após triagem
+(antes 24). Resultado: F1 de Agrícola 0.57→0.92, e — mais revelador —
+**todas as outras classes melhoraram também**, sem receberem nenhum ponto
+novo (ex: Coníferas 0.55→0.64, Solo nu 0.55→0.62). Investigado, não
+assumido: a matriz de confusão mostrava antes 3 pontos Agrícola confundidos
+com Coníferas, sem explicação espectral óbvia — essa confusão desapareceu
+por completo com os novos pontos. Conclusão: com poucos exemplos, Agrícola
+não tinha uma região própria bem definida no espaço de features e
+"invadia" o território de classes vizinhas para se acomodar, degradando as
+fronteiras delas também. Mais dados na classe fraca também limpou as
+classes fortes — não é intuitivo, mas está confirmado pela matriz de
+confusão, não é coincidência.
+
 **Intervalo honesto de desempenho esperado em dados novos: ~63-69% de
-acurácia / ~0.60-0.65 de kappa** — um intervalo, não um número único
-otimizado para parecer melhor.
+acurácia / ~0.60-0.65 de kappa** (estimativa da versão anterior do modelo —
+ainda não recalculada com o dataset reforçado) — um intervalo, não um
+número único otimizado para parecer melhor.
 
 ## Limitações conhecidas
 

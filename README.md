@@ -246,13 +246,13 @@ otimizado para parecer melhor.
 
 ## Como ler estes números face à literatura publicada
 
-Estudos de classificação LULC em região mediterrânica reportam com
-frequência valores na casa dos 85-90%, bastante acima dos ~74% aqui. Vale a
-pena perceber porquê, porque a maior parte da diferença não está na
-qualidade do modelo — está no desenho da avaliação e na dificuldade da
-tarefa.
+Quem compare os ~74% deste projeto com trabalhos publicados vai encontrar
+números mais altos. Vale a pena perceber porquê, porque a maior parte da
+diferença não está na qualidade do modelo — está no desenho da avaliação e
+na dificuldade da tarefa.
 
-Tomando como referência **De Luca et al. (2022)**, *Integrated use of
+A comparação abaixo é feita contra **um** estudo concreto, lido na íntegra,
+em vez de uma média vaga da literatura: **De Luca et al. (2022)**, *Integrated use of
 Sentinel-1 and Sentinel-2 data and open-source machine learning algorithms
 for land cover mapping in a Mediterranean region* ([European Journal of
 Remote Sensing, 55:1, 52-70](https://doi.org/10.1080/22797254.2021.2018667)) —

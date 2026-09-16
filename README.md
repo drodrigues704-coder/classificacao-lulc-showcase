@@ -36,6 +36,39 @@ residuais heterogéneas.
 
 ## Metodologia (resumo)
 
+```mermaid
+flowchart TB
+    RTK["Levantamento RTK em campo<br/>840 pontos · 10 classes"]
+    S2["Sentinel-2<br/>bandas · índices · fenologia mensal"]
+    S1["Sentinel-1<br/>VV · VH"]
+    DEM["DEM / DSM / DTM<br/>relevo · altura de vegetação"]
+    LID["LiDAR<br/>estrutura 3D do dossel"]
+    COS["COSc 2024<br/>cartografia oficial"]
+
+    TRI["Triagem de pureza espectral<br/>rejeita pixeis mistos"]
+    EXT["Extração de features<br/>80 candidatas"]
+    POD["Poda por importância de permutação<br/>80 → 46 features"]
+    RF["Random Forest"]
+    CVE["Validação cruzada em blocos espaciais de 2 km"]
+    NEST["Nested CV<br/>avaliação independente"]
+    POS["Pós-processamento<br/>água (COSc) · caminhos (OSM)"]
+    MAPA["Mapa final<br/>10 m de resolução"]
+
+    RTK --> TRI --> EXT
+    S2 --> EXT
+    S1 --> EXT
+    DEM --> EXT
+    LID --> EXT
+    COS --> EXT
+    EXT --> POD
+    POD --> RF
+    RF --> CVE
+    CVE -->|escolha de hiperparâmetros| RF
+    CVE --> NEST
+    RF --> POS
+    POS --> MAPA
+```
+
 1. **Pontos de treino**: levantamento RTK em campo, com triagem de pureza
    espectral (rejeita pontos cuja vizinhança de 3x3 pixeis Sentinel-2 é
    heterogénea — provável pixel misto).
@@ -92,6 +125,43 @@ Desempenho por classe (F1, ordenado pela avaliação independente):
 ## Exemplo de resultado
 
 ![Mapa de classificação de Vieira do Minho](output/mapa_classificacao_definitivo.png)
+
+### Onde o modelo acerta e onde se engana
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="output/grafico_matriz_confusao_escuro.png">
+  <img alt="Matriz de confusão da avaliação independente, normalizada por classe real" src="output/grafico_matriz_confusao_claro.png">
+</picture>
+
+A diagonal é o recall por classe. As confusões não são aleatórias — têm
+explicação física, e é isso que torna o mapa utilizável mesmo com erro:
+
+- **Mato ↔ Solo nu (23%) e Rocha ↔ Solo nu (19%)**: mistura sub-pixel real
+  em encostas com vegetação esparsa sobre afloramento; a 10 m, um pixel
+  contém genuinamente as duas coisas.
+- **Coníferas ↔ Eucalipto (16%) e ↔ Invasoras (12%)**: povoamentos mistos e
+  espécies com assinatura espectral e estrutura de copa próximas.
+- **Água (100%) e Agrícola (94%)**: classes com fronteira física nítida,
+  onde não há ambiguidade a resolver.
+
+### Em que features é que o modelo se apoia
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="output/grafico_importancia_features_escuro.png">
+  <img alt="As 15 features mais importantes por importância de permutação, com desvio entre folds" src="output/grafico_importancia_features_claro.png">
+</picture>
+
+Três leituras que interessam mais do que o ranking em si:
+
+1. **A estrutura 3D do LiDAR aparece quatro vezes no top 15** — é o que
+   separa povoamentos que o espectro sozinho confunde.
+2. **A cartografia oficial (COSc) não aparece no top 15.** Entra como
+   feature, mas o modelo não está a copiá-la — o mapa é uma classificação
+   independente, não uma reprodução da cartografia existente.
+3. **As barras de erro são maiores que as próprias importâncias.** Nenhuma
+   feature é individualmente robusta entre folds espaciais; a poda de
+   80 → 46 features só dá ganho medido quando aplicada em bloco, e é assim
+   que está documentada — não como um ranking de features "vencedoras".
 
 ## Auditoria metodológica: o processo importa mais do que o número
 
@@ -157,10 +227,96 @@ fronteiras delas também. Mais dados na classe fraca também limpou as
 classes fortes — não é intuitivo, mas está confirmado pela matriz de
 confusão, não é coincidência.
 
-**Intervalo honesto de desempenho esperado em dados novos: ~63-69% de
-acurácia / ~0.60-0.65 de kappa** (estimativa da versão anterior do modelo —
-ainda não recalculada com o dataset reforçado) — um intervalo, não um
-número único otimizado para parecer melhor.
+**As duas fontes de otimismo continuam medidas, e foram recalculadas com o
+modelo atual** (não herdadas da versão anterior):
+
+| Cenário de avaliação | F1-macro | Kappa | Acurácia |
+|---|---|---|---|
+| Avaliação independente reportada | 0.746 | 0.705 | 73.6% |
+| + seleção de features repetida dentro de cada fold | 0.708 | 0.663 | 69.8% |
+| + triagem de pureza espectral desativada | 0.718 | 0.673 | 70.6% |
+
+As duas correções valem cerca de 3-4 pontos percentuais cada, medidas
+separadamente; o efeito combinado nunca foi testado e pode ser maior do que
+qualquer uma delas isolada.
+
+**Intervalo honesto de desempenho esperado em dados novos: ~69-74% de
+acurácia / ~0.66-0.70 de kappa** — um intervalo, não um número único
+otimizado para parecer melhor.
+
+## Como ler estes números face à literatura publicada
+
+Estudos de classificação LULC em região mediterrânica reportam com
+frequência valores na casa dos 85-90%, bastante acima dos ~74% aqui. Vale a
+pena perceber porquê, porque a maior parte da diferença não está na
+qualidade do modelo — está no desenho da avaliação e na dificuldade da
+tarefa.
+
+Tomando como referência **De Luca et al. (2022)**, *Integrated use of
+Sentinel-1 and Sentinel-2 data and open-source machine learning algorithms
+for land cover mapping in a Mediterranean region* ([European Journal of
+Remote Sensing, 55:1, 52-70](https://doi.org/10.1080/22797254.2021.2018667)) —
+um trabalho revisto por pares, sobre Monchique, em Portugal, com a mesma
+combinação Sentinel-1 + Sentinel-2 + Random Forest. Reporta **F-score de
+90.33%**. As diferenças relevantes:
+
+| | De Luca et al. (2022) | Este projeto |
+|---|---|---|
+| Classes | 7 | 10 |
+| Espécies invasoras | não separadas | classe própria |
+| Referência (treino) | 950 ROIs 4×4 px, fotointerpretados | 840 pontos RTK medidos no terreno |
+| Referência (validação) | 658 ROIs fotointerpretados | os mesmos pontos de campo, em folds espaciais |
+| Separação espacial treino/validação | não imposta | blocos de 2 km |
+
+Três consequências concretas:
+
+1. **Mais classes é uma tarefa mais difícil**, não a mesma tarefa com pior
+   resultado. Separar Invasoras de Caducifólias, ou Rocha de Solo nu, são
+   exatamente as fronteiras que mais erro geram aqui — e que ali não
+   existem.
+2. **A referência fotointerpretada mede concordância com um
+   fotointérprete**, não com o terreno. Onde o intérprete e o classificador
+   olham para o mesmo pixel ambíguo com o mesmo critério visual, tendem a
+   concordar. Um ponto RTK medido no local discorda precisamente nos casos
+   difíceis — é mais exigente por construção.
+3. **Sem separação espacial, treino e validação partilham vizinhança.** Os
+   ROIs de validação daquele estudo são independentes dos de treino, mas
+   estão espalhados pela mesma área sem restrição de distância. Neste
+   projeto medimos diretamente quanto vale esse tipo de folga: 3-4 pontos
+   percentuais por cada fonte de otimismo removida (ver secção anterior).
+
+Nada disto é crítica ao estudo citado — é a diferença entre responder
+*"quão bem o modelo reproduz a interpretação visual na mesma paisagem"* e
+*"quão bem generaliza para terreno que nunca viu"*. São perguntas
+diferentes, e esta segunda dá sempre números mais baixos.
+
+## Um excerto do método
+
+O pipeline completo não é público, mas a peça que mais condiciona os números
+reportados cabe em poucas linhas — e não tem nada de proprietário:
+
+```python
+# Blocos espaciais de 2 km. Pontos vizinhos caem SEMPRE no mesmo fold:
+# nunca metade no treino e metade no teste.
+#
+# Sem isto, a autocorrelacao espacial infla a acuracia aparente - o modelo
+# e premiado por reconhecer a vizinhanca, nao por generalizar. Num
+# levantamento de campo, onde os pontos vem em grupos ao longo de caminhos
+# acessiveis, o efeito e grande.
+pontos_m = pontos.to_crs("EPSG:32629")            # metrico, para cortar em metros
+bloco_x = (pontos_m.geometry.x // TAMANHO_BLOCO_M).astype(int)
+bloco_y = (pontos_m.geometry.y // TAMANHO_BLOCO_M).astype(int)
+grupos = (bloco_x.astype(str) + "_" + bloco_y.astype(str)).values
+
+cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+for idx_treino, idx_teste in cv.split(X, y, groups=grupos):
+    ...
+```
+
+Com a ressalva que também está documentada no projeto: os 2 km foram
+escolhidos por heurística, não derivados de um variograma dos resíduos, e o
+resultado **não é estável** ao tamanho do bloco (testado de 500 m a 8 km).
+Um variograma formal seria o passo correto seguinte, e não foi feito.
 
 ## Limitações conhecidas
 
@@ -189,7 +345,8 @@ contactar: Daniel Rodrigues [drodrigues704@gmail.com / 963 240 494]
 
 ---
 
-© Daniel Rodrigues. Todos os direitos reservados. Este conteúdo é
+© Daniel Rodrigues. Todos os direitos reservados — condições completas em
+[LICENSE.md](LICENSE.md). Este conteúdo é
 disponibilizado para fins de demonstração e avaliação de competências —
 não inclui licença de uso, reprodução ou exploração comercial da
 metodologia, código ou dados subjacentes.

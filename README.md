@@ -10,8 +10,9 @@ página.
 
 ## O que é
 
-Uma classificação de uso e ocupação do solo que junta pontos de treino (RTK em
-campo e fotointerpretação em parte da classe Agrícola), imagens Sentinel-1/2
+Uma classificação de uso e ocupação do solo que junta pontos de treino
+(levantados com RTK em campo ou marcados no GIS), áreas de treino em polígono
+desenhadas sobre o ortofoto, imagens Sentinel-1/2
 (Google Earth Engine), modelos de elevação (DEM/DSM/DTM), nuvens de pontos
 LiDAR e cartografia oficial (COSc 2024, DGT). O classificador é um Random
 Forest.
@@ -38,7 +39,8 @@ treino em cada uma e não sobram classes residuais heterogéneas.
 
 ```mermaid
 flowchart TB
-    RTK["Pontos de treino (RTK e fotointerpretação)<br/>840 pontos · 10 classes"]
+    RTK["Pontos de treino (RTK e GIS)<br/>799 pontos · 10 classes"]
+    POL["Áreas de treino em polígono<br/>554 polígonos · até 10 pixeis cada"]
     S2["Sentinel-2<br/>bandas · índices · fenologia mensal"]
     S1["Sentinel-1<br/>VV · VH"]
     DEM["DEM / DSM / DTM<br/>relevo · altura de vegetação"]
@@ -55,6 +57,7 @@ flowchart TB
     MAPA["Mapa final<br/>10 m de resolução"]
 
     RTK --> TRI --> EXT
+    POL --> EXT
     S2 --> EXT
     S1 --> EXT
     DEM --> EXT
@@ -69,10 +72,12 @@ flowchart TB
     POS --> MAPA
 ```
 
-1. **Pontos de treino**: levantamento RTK em campo e fotointerpretação em
-   parte da classe Agrícola, com triagem de pureza espectral (rejeita pontos
-   cuja vizinhança de 3x3 pixeis Sentinel-2 é heterogénea, sinal provável de
-   pixel misto).
+1. **Pontos e áreas de treino**: 427 dos 799 pontos têm levantamento RTK em
+   campo. Os outros 372 foram marcados à mão no GIS. Todos passam por triagem
+   de pureza espectral (rejeita pontos cuja vizinhança de 3x3 pixeis
+   Sentinel-2 é heterogénea, sinal provável de pixel misto). Juntam-se 554
+   polígonos desenhados sobre o ortofoto com a grelha de 10 m por cima, com
+   até 10 pixeis de cada um no treino. As métricas usam só os pontos.
 2. **Features**: bandas Sentinel-2 + índices espectrais + fenologia anual e
    mensal + Sentinel-1 (VV/VH) + DEM (elevação/declive/orientação de
    vertente) + altura de vegetação (DSM−DTM) + estrutura 3D do dossel via
@@ -87,38 +92,40 @@ flowchart TB
    Estes caminhos têm a mesma assinatura espectral que solo nu, por isso
    resolvem-se por sobreposição vetorial e não no classificador.
 5. **Avaliação independente**: nested cross-validation espacial. A escolha de
-   hiperparâmetros nunca vê os pontos usados na métrica final.
+   hiperparâmetros nunca vê os pontos usados na métrica final. Os pixeis de
+   polígonos do bloco de teste também nunca entram no treino.
 
 ## Resultados
 
-840 pontos de treino, 10 classes, avaliados por validação cruzada em
-blocos espaciais e por nested cross-validation.
+799 pontos e 554 áreas de treino em polígono, 10 classes. A avaliação é feita
+nos pontos, por validação cruzada em blocos espaciais e por nested
+cross-validation.
 
 | | CV normal | Avaliação independente |
 |---|---|---|
-| Acurácia | 74.5% | 73.6% |
-| Kappa | 0.716 | 0.705 |
-| F1-macro | 0.756 | 0.746 |
+| Acurácia | 78.0% | 78.2% |
+| Kappa | 0.754 | 0.756 |
+| F1-macro | 0.793 | 0.796 |
 
-O mapa tem 10 m de resolução e 10 categorias. Não tem precisão cadastral. A
-versão anterior tinha f1-macro 0.668 e a subida vem do reforço da classe
-Agrícola, descrito mais abaixo. A diferença entre CV normal e avaliação
-independente também desceu, para ~1pp.
+O mapa tem 10 m de resolução e 10 categorias. Não tem precisão cadastral. O
+modelo anterior, só com pontos, tinha F1-macro 0.746 na avaliação
+independente. A subida vem das áreas de treino em polígono, descritas mais
+abaixo. A CV normal e a avaliação independente diferem menos de 1pp.
 
 Desempenho por classe (F1, ordenado pela avaliação independente):
 
 | Classe | F1 (CV) | F1 (independente) |
 |---|---|---|
-| Água | 0.99 | 0.99 |
-| Agrícola | 0.93 | 0.92 |
-| Eucalipto | 0.79 | 0.78 |
-| Urbano | 0.79 | 0.78 |
-| Caducifólias | 0.78 | 0.77 |
-| Rocha | 0.70 | 0.69 |
-| Mato/Veg. rasteira | 0.67 | 0.67 |
-| Coníferas | 0.66 | 0.64 |
-| Solo nu/pouca veg | 0.62 | 0.62 |
-| Invasoras | 0.64 | 0.61 |
+| Água | 1.00 | 1.00 |
+| Agrícola | 0.93 | 0.93 |
+| Urbano | 0.90 | 0.91 |
+| Eucalipto | 0.80 | 0.80 |
+| Caducifólias | 0.78 | 0.80 |
+| Rocha | 0.75 | 0.75 |
+| Mato/Veg. rasteira | 0.75 | 0.75 |
+| Invasoras | 0.68 | 0.68 |
+| Solo nu/pouca veg | 0.68 | 0.68 |
+| Coníferas | 0.65 | 0.65 |
 
 ## Exemplo de resultado
 
@@ -134,12 +141,13 @@ Desempenho por classe (F1, ordenado pela avaliação independente):
 A diagonal é o recall por classe. As principais confusões têm explicação
 física:
 
-- **Mato ↔ Solo nu (23%) e Rocha ↔ Solo nu (19%)**: mistura sub-pixel real em
+- **Mato ↔ Solo nu (20%) e Rocha ↔ Solo nu (19%)**: mistura sub-pixel real em
   encostas com vegetação esparsa sobre afloramento; a 10 m, um pixel contém as
   duas coisas.
-- **Coníferas ↔ Eucalipto (16%) e ↔ Invasoras (12%)**: povoamentos mistos e
-  espécies com assinatura espectral e estrutura de copa próximas.
-- **Água (100%) e Agrícola (94%)**: classes com fronteira física nítida.
+- **Coníferas ↔ Eucalipto (15%) e ↔ Caducifólias (12%)**: povoamentos mistos
+  e espécies com assinatura espectral e estrutura de copa próximas.
+- **Água (100%), Urbano (98%) e Agrícola (92%)**: classes com fronteira física
+  nítida.
 
 ### Em que features é que o modelo se apoia
 
@@ -150,15 +158,15 @@ física:
 
 O que se tira do gráfico:
 
-1. **A estrutura 3D do LiDAR aparece cinco vezes no top 15.** Ajuda a separar
-   povoamentos que o espectro sozinho confunde.
-2. **A cartografia oficial (COSc) não aparece no top 15.** Entra como feature,
-   mas com pouco peso. A exceção é a água, corrigida com a COSc no
-   pós-processamento.
+1. **A estrutura 3D do LiDAR aparece cinco vezes no top 15, e em primeiro
+   lugar.** Ajuda a separar povoamentos que o espectro sozinho confunde.
+2. **Quatro das 15 ficaram fora do modelo** (barras esbatidas). A poda de
+   80 → 46 features foi feita antes dos polígonos, só com pontos. Com os
+   polígonos no treino, a importância mudou. A maior é uma categoria da COSc
+   (`cos_410`), que no modelo atual não entra.
 3. **As barras de erro são maiores que a própria importância em 12 das 15
    features.** Nenhuma feature é individualmente robusta entre folds
-   espaciais. A poda de 80 → 46 features só dá ganho medido quando aplicada em
-   bloco.
+   espaciais.
 
 ## Auditoria metodológica
 
@@ -211,23 +219,36 @@ exemplos, Agrícola não tinha uma região própria bem definida no espaço de
 features e "invadia" o território de classes vizinhas e piorava também as
 fronteiras delas.
 
+**Áreas de treino em polígono.** Desenhei 554 polígonos sobre o ortofoto, com
+a grelha Sentinel-2 de 10 m por cima. Cada um entra no treino com até 10
+pixeis. Os pixeis de polígonos do bloco de teste nunca entram no treino desse
+fold, e a avaliação continua a ser feita só nos pontos. O primeiro teste não
+deu ganho (0.749 contra 0.756 só com pontos). Com a grelha por cima, vi que
+muitos pontos estavam em pixeis onde a classe não cobria metade da área,
+sobretudo em Rocha. Depois de os corrigir, os polígonos passaram a ganhar nos
+5 folds e em 9 das 10 classes. Na avaliação independente, o F1-macro subiu de
+0.746 para 0.796.
+
 **As duas fontes de otimismo, recalculadas com o modelo atual:**
 
 | Cenário de avaliação | F1-macro | Kappa | Acurácia |
 |---|---|---|---|
-| Avaliação independente reportada | 0.746 | 0.705 | 73.6% |
-| + seleção de features repetida dentro de cada fold | 0.708 | 0.663 | 69.8% |
-| + triagem de pureza espectral desativada | 0.718 | 0.673 | 70.6% |
+| Avaliação independente reportada | 0.796 | 0.756 | 78.2% |
+| + seleção de features repetida dentro de cada fold | 0.791 | 0.751 | 77.7% |
+| + triagem de pureza espectral desativada | 0.776 | 0.738 | 76.6% |
 
-As duas correções valem cerca de 3-4 pontos percentuais cada, medidas em
-separado. O efeito combinado nunca foi testado e pode ser maior.
+Medidas em separado, a seleção de features vale agora 0.5 pontos percentuais
+e a triagem de pureza 1.7. Com o modelo só de pontos valiam cerca de 3-4 cada.
+Com os polígonos, o resultado depende menos de quais features entram e de
+quais pontos ficam. O efeito combinado nunca foi testado. Somar os dois dá o
+limite de baixo do intervalo.
 
-**Desempenho esperado em dados novos: ~69-74% de acurácia / ~0.66-0.70 de
-kappa.**
+**Desempenho esperado em dados novos: ~76-78% de acurácia / ~0.73-0.76 de
+kappa.** Só com pontos era ~69-74% / ~0.66-0.70.
 
 ## Como ler estes números face à literatura publicada
 
-Há trabalhos publicados com números mais altos do que os ~74% deste projeto.
+Há trabalhos publicados com números mais altos do que os ~78% deste projeto.
 Parte da diferença vem do desenho da avaliação e da dificuldade da tarefa.
 
 Comparo aqui com um estudo que li na íntegra, **De Luca et al. (2022)**,
@@ -242,8 +263,8 @@ Random Forest. Reporta **F-score de 90.33%**. As diferenças:
 |---|---|---|
 | Classes | 7 | 10 |
 | Espécies invasoras | não separadas | classe própria |
-| Referência (treino) | 950 ROIs 4×4 px, fotointerpretados | 840 pontos, a maioria RTK no terreno e parte de Agrícola fotointerpretada |
-| Referência (validação) | 658 ROIs fotointerpretados | os mesmos pontos, em folds espaciais |
+| Referência (treino) | 950 ROIs 4×4 px, fotointerpretados | 799 pontos (427 RTK no terreno, 372 marcados no GIS) e 554 polígonos desenhados no ortofoto |
+| Referência (validação) | 658 ROIs fotointerpretados | os mesmos 799 pontos, em folds espaciais (os polígonos só entram no treino) |
 | Separação espacial treino/validação | não imposta | blocos de 2 km |
 
 O que isto muda:
@@ -255,12 +276,14 @@ O que isto muda:
    fotointérprete.** Onde o intérprete e o classificador olham para o mesmo
    pixel ambíguo com o mesmo critério visual, tendem a concordar. Um ponto RTK
    medido no local pode discordar nos casos difíceis, por isso é uma
-   referência mais exigente. A exceção aqui é Agrícola, em que parte dos
-   pontos também foi fotointerpretada.
+   referência mais exigente. Aqui só 427 dos 799 pontos de validação são RTK.
+   Os outros foram marcados no GIS, por isso esta diferença vale só para
+   parte da avaliação.
 3. **Sem separação espacial, treino e validação partilham vizinhança.** Os
    ROIs de validação daquele estudo são independentes dos de treino, mas estão
-   espalhados pela mesma área sem restrição de distância. Neste projeto, cada
-   fonte de otimismo que removi valeu 3-4 pontos percentuais.
+   espalhados pela mesma área sem restrição de distância. Neste projeto, com
+   o modelo só de pontos, cada fonte de otimismo que removi valeu 3-4 pontos
+   percentuais.
 
 Não é uma crítica ao estudo citado. Aquela avaliação mede quão bem o modelo
 reproduz a interpretação visual na mesma paisagem. Esta tenta medir quão bem

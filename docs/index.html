@@ -93,17 +93,24 @@
       </header>
       <div class="painel-corpo">
         <section class="seccao">
-          <p class="nota">Avaliação independente: cada ponto foi previsto por um modelo que nunca o viu. Explicação no <button type="button" class="ligacao" data-abrir-sobre="sobre-precisao">Sobre</button>.</p>
-          <dl class="metricas" id="metricas"></dl>
+          <table class="metricas">
+            <caption class="visualmente-oculto">Métricas globais do modelo e do mapa final</caption>
+            <thead><tr><th scope="col"></th><th scope="col">Acurácia</th><th scope="col">Kappa</th><th scope="col">F1 médio</th></tr></thead>
+            <tbody id="metricas"></tbody>
+          </table>
+          <p class="nota"><span id="nota-pos"></span> Explicação no <button type="button" class="ligacao" data-abrir-sobre="sobre-precisao">Sobre</button>.</p>
 
-          <h3>Por classe</h3>
+          <h3>Por classe, no modelo</h3>
           <table class="tabela">
             <thead><tr><th scope="col">Classe</th><th scope="col">Precisão</th><th scope="col"><abbr title="Sensibilidade">Sensib.</abbr></th><th scope="col">F1</th><th scope="col">Pontos</th></tr></thead>
             <tbody id="tabela-classes"></tbody>
           </table>
 
-          <h3>Matriz de confusão</h3>
-          <p class="nota">Linhas: classe do ponto. Colunas: classe prevista. A cor mostra a percentagem da linha.</p>
+          <div class="titulo-matriz">
+            <h3>Matriz de confusão</h3>
+            <p class="descarregar">CSV: <a href="data/resultados_por_classe.csv" download>classes</a> · <a href="data/matriz_confusao.csv" download>matriz</a></p>
+          </div>
+          <p class="nota">Linhas: classe do ponto. Colunas: classe prevista. Cor: % da linha.</p>
           <div class="matriz-envolvente">
             <table class="matriz" id="matriz"></table>
           </div>
@@ -175,6 +182,8 @@
       <section id="sobre-precisao">
         <h3>Como ler a precisão</h3>
         <p>A avaliação é uma validação cruzada aninhada. Os pontos estão agrupados em blocos de 2 km. Cada ponto foi previsto por um modelo que não o viu no treino nem na escolha dos hiperparâmetros. Assim um ponto não é avaliado por um modelo treinado com o vizinho do lado.</p>
+        <p>Os números do modelo medem as previsões do Random Forest. O mapa final tem ainda as correções da água e dos caminhos. Para o medir, troquei a previsão de cada ponto pela classe do mapa final onde a correção mudou o pixel. As correções são regras fixas e não aprenderam com os pontos, por isso esta medida continua independente.</p>
+        <p id="sobre-pos"></p>
         <p>Precisão é a parte dos pontos postos numa classe que é mesmo dessa classe. Sensibilidade é a parte dos pontos de uma classe que o modelo encontrou. O F1 junta as duas num só valor.</p>
       </section>
 

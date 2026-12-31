@@ -219,6 +219,7 @@ function criarMapa(dados, limite) {
   else mapa.fitBounds(limiteConcelho, margens());
   mapa.on('resize', prender);
 
+  L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 120 }).addTo(mapa);
   aplicarFundo();
   if (estadoApp.nomes) camadaNomes.addTo(mapa);
   mapa.on('moveend', gravarUrl);
@@ -461,12 +462,17 @@ function ligarLeitura(dados, raster, porCodigo) {
 // ---------- Precisao ----------
 function criarPrecisao(dados, porId) {
   const m = dados.metricas;
-  $('#metricas').innerHTML = [
-    ['Acurácia', `${fmtPct.format(100 * m.acuracia)}%`],
-    ['Kappa', fmt3.format(m.kappa)],
-    ['F1 médio', fmt3.format(m.f1_macro)],
-    ['Pontos', fmtInteiro.format(dados.pontos.total)],
-  ].map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${valor}</dd></div>`).join('');
+  const f = dados.metricas_mapa_final;
+  const linha = (rotulo, x, classe = '') => `<tr class="${classe}"><th scope="row">${rotulo}</th>
+    <td>${fmtPct.format(100 * x.acuracia)}%</td><td>${fmt3.format(x.kappa)}</td><td>${fmt3.format(x.f1_macro)}</td></tr>`;
+  $('#metricas').innerHTML = linha('Modelo', m) + linha('Mapa final', f, 'final');
+  const errou = f.pontos_piorados === f.pontos_afetados ? (f.pontos_afetados === 2 ? 'errou nos dois' : 'errou em todos')
+    : `acertou em ${f.pontos_melhorados} e errou em ${f.pontos_piorados}`;
+  $('#nota-pos').textContent = `${fmtInteiro.format(dados.pontos.total)} pontos, cada um previsto por um modelo que nunca o viu. `
+    + 'O mapa final inclui as correções da água e dos caminhos.';
+  $('#sobre-pos').textContent = `As correções mudam ${fmtPct.format(f.pixeis_alterados_pct)}% dos pixeis (${fmtInteiro.format(f.area_alterada_ha)} ha), quase todos para Urbano. `
+    + `Só ${f.pontos_afetados} pontos caem em pixeis corrigidos, e a correção ${errou}. `
+    + 'Quase não há pontos em caminhos, por isso o ganho dessa correção fica por medir.';
 
   const porF1 = [...dados.classes].sort((a, b) => b.f1 - a.f1);
   $('#tabela-classes').innerHTML = porF1.map((c) => `<tr>

@@ -1,0 +1,11 @@
+﻿classe_do_ponto \ classe_prevista;Agrícola;Água;Caducifólias;Coníferas;Eucalipto;Invasoras;Mato e vegetação rasteira;Rocha;Solo nu ou pouca vegetação;Urbano
+Agrícola;57;0;0;0;0;0;0;0;5;0
+Água;0;67;0;0;0;0;0;0;0;0
+Caducifólias;0;0;78;12;0;4;0;0;0;2
+Coníferas;0;0;11;59;14;8;1;0;2;0
+Eucalipto;0;0;3;9;73;1;0;0;0;0
+Invasoras;0;0;6;7;8;42;3;0;3;0
+Mato e vegetação rasteira;2;0;0;0;1;0;74;1;19;0
+Rocha;0;0;0;0;0;0;6;40;11;0
+Solo nu ou pouca vegetação;1;0;1;0;0;0;16;8;79;8
+Urbano;0;0;1;0;0;0;0;0;0;56

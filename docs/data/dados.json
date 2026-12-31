@@ -300,5 +300,27 @@
   "ultimo_dia": "2026-08-03"
  },
  "poligonos": 554,
- "pixeis_poligonos": 3774
+ "pixeis_poligonos": 3774,
+ "metricas_mapa_final": {
+  "acuracia": 0.78,
+  "kappa": 0.754,
+  "f1_macro": 0.793,
+  "f1_por_classe": {
+   "Agricola": 0.93,
+   "Agua": 1.0,
+   "Caducifolias": 0.8,
+   "Coniferas": 0.65,
+   "Eucalipto": 0.79,
+   "Invasoras": 0.68,
+   "Mato/Veg. rasteira": 0.75,
+   "Rocha": 0.75,
+   "Solo nu/pouca veg": 0.68,
+   "Urbano": 0.9
+  },
+  "pixeis_alterados_pct": 1.72,
+  "area_alterada_ha": 373,
+  "pontos_afetados": 2,
+  "pontos_melhorados": 0,
+  "pontos_piorados": 2
+ }
 }

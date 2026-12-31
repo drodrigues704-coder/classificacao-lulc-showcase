@@ -10,6 +10,9 @@ const fmtData = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long'
 const fmtDataCurta = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 const F1_BAIXO = 0.7;
+// Nomes curtos para as tabelas estreitas do painel da precisao.
+const CURTO = { 'Mato/Veg. rasteira': 'Mato', 'Solo nu/pouca veg': 'Solo nu' };
+const nomeCurto = (c) => CURTO[c.id] || c.nome;
 const NODATA = 255;
 
 const $ = (sel) => document.querySelector(sel);
@@ -40,7 +43,7 @@ const inicial = {
   sig: params.get('sig') === '1',
   nomes: params.get('nomes') !== '0',
   classe: params.get('classe'),
-  separador: params.get('sep') || 'classes',
+  precisao: params.has('prec') ? params.get('prec') === '1' : window.matchMedia('(min-width: 1181px)').matches,
   vista: params.has('lat') && params.has('lng') && params.has('z')
     ? { lat: Number(params.get('lat')), lng: Number(params.get('lng')), z: Number(params.get('z')) }
     : null,
@@ -53,7 +56,7 @@ function gravarUrl() {
   if (!mapa) return;
   const c = mapa.getCenter();
   const p = new URLSearchParams({
-    lat: c.lat.toFixed(5), lng: c.lng.toFixed(5), z: String(mapa.getZoom()),
+    lat: c.lat.toFixed(5), lng: c.lng.toFixed(5), z: String(Math.round(mapa.getZoom() * 4) / 4),
     fundo: estadoApp.fundo, op: String(estadoApp.opacidade),
   });
   if (estadoApp.cortina) p.set('cortina', '1');
@@ -61,7 +64,7 @@ function gravarUrl() {
   if (estadoApp.sig) p.set('sig', '1');
   if (!estadoApp.nomes) p.set('nomes', '0');
   if (estadoApp.classe) p.set('classe', estadoApp.classe);
-  if (estadoApp.separador !== 'classes') p.set('sep', estadoApp.separador);
+  p.set('prec', estadoApp.precisao ? '1' : '0');
   history.replaceState(null, '', `#${p}`);
 }
 
@@ -109,7 +112,8 @@ async function iniciar() {
   criarMetodo(dados);
   ligarControlos(camadaLulc);
   ligarLeitura(dados, raster, porCodigo);
-  ligarSeparadores();
+  ligarPainelPrecisao();
+  ligarSobre();
   ligarFolha();
 
   mostrarEstado('');
@@ -160,7 +164,7 @@ let camadaS2;
 let camadaNomes;
 
 function criarMapa(dados, limite) {
-  mapa = L.map('mapa', { minZoom: 10, maxZoom: 18, zoomSnap: 1, attributionControl: true });
+  mapa = L.map('mapa', { minZoom: 10, maxZoom: 18, zoomSnap: 0.25, zoomDelta: 0.5, maxBoundsViscosity: 1, attributionControl: true });
   mapa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 
   for (const [nome, z] of [['s2', 250], ['lulc', 350], ['limite', 380], ['nomes', 450], ['pontos', 620]]) {
@@ -189,12 +193,31 @@ function criarMapa(dados, limite) {
     style: { color: '#16201d', weight: 1.6, fill: false, opacity: 0.9 },
   }).addTo(mapa);
 
-  if (estadoApp.vista) mapa.setView([estadoApp.vista.lat, estadoApp.vista.lng], estadoApp.vista.z);
-  else {
-    // Em ecras estreitos o painel tapa a parte de baixo do mapa.
+  // O mapa fica preso ao concelho: nao se afasta mais do que o necessario
+  // para o ver inteiro, nem se arrasta para longe dele.
+  const limiteConcelho = contorno.getBounds();
+  const margens = () => {
     const folha = window.matchMedia('(max-width: 760px)').matches ? $('#painel').offsetHeight : 0;
-    mapa.fitBounds(contorno.getBounds(), { paddingTopLeft: [16, 16], paddingBottomRight: [16, 16 + folha] });
-  }
+    return { paddingTopLeft: [16, 16], paddingBottomRight: [16, 16 + folha] };
+  };
+  const prender = () => {
+    const m = margens();
+    const zoomMinimo = mapa.getBoundsZoom(limiteConcelho, false, L.point(m.paddingTopLeft).add(m.paddingBottomRight));
+    mapa.setMinZoom(Math.max(9, zoomMinimo));
+    // A folha inferior do telemovel tapa o fundo do mapa: o limite alarga-se
+    // para sul o suficiente para o concelho poder ficar acima dela.
+    const caixa = limiteConcelho.pad(0.15);
+    const folha = m.paddingBottomRight[1] - 16;
+    if (folha > 0) {
+      const altura = caixa.getNorth() - caixa.getSouth();
+      caixa.extend([caixa.getSouth() - altura * folha / Math.max(1, mapa.getSize().y - folha), caixa.getWest()]);
+    }
+    mapa.setMaxBounds(caixa);
+  };
+  prender();
+  if (estadoApp.vista) mapa.setView([estadoApp.vista.lat, estadoApp.vista.lng], estadoApp.vista.z);
+  else mapa.fitBounds(limiteConcelho, margens());
+  mapa.on('resize', prender);
 
   aplicarFundo();
   if (estadoApp.nomes) camadaNomes.addTo(mapa);
@@ -439,15 +462,15 @@ function ligarLeitura(dados, raster, porCodigo) {
 function criarPrecisao(dados, porId) {
   const m = dados.metricas;
   $('#metricas').innerHTML = [
-    ['Acurácia global', `${fmtPct.format(100 * m.acuracia)}%`],
+    ['Acurácia', `${fmtPct.format(100 * m.acuracia)}%`],
     ['Kappa', fmt3.format(m.kappa)],
-    ['F1 médio das classes', fmt3.format(m.f1_macro)],
-    ['Pontos avaliados', fmtInteiro.format(dados.pontos.total)],
-  ].map(([rotulo, valor]) => `<tr><th scope="row">${rotulo}</th><td>${valor}</td></tr>`).join('');
+    ['F1 médio', fmt3.format(m.f1_macro)],
+    ['Pontos', fmtInteiro.format(dados.pontos.total)],
+  ].map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${valor}</dd></div>`).join('');
 
   const porF1 = [...dados.classes].sort((a, b) => b.f1 - a.f1);
   $('#tabela-classes').innerHTML = porF1.map((c) => `<tr>
-      <td>${escapar(c.nome)}</td><td>${fmt2.format(c.precisao)}</td><td>${fmt2.format(c.sensibilidade)}</td>
+      <td title="${escapar(c.nome)}">${escapar(nomeCurto(c))}</td><td>${fmt2.format(c.precisao)}</td><td>${fmt2.format(c.sensibilidade)}</td>
       <td class="${c.f1 < F1_BAIXO ? 'baixo' : ''}">${fmt2.format(c.f1)}</td><td>${fmtInteiro.format(c.pontos)}</td></tr>`).join('');
 
   const ids = dados.matriz.classes;
@@ -457,7 +480,7 @@ function criarPrecisao(dados, porId) {
     abrev.map((a, i) => `<th scope="col" title="${escapar(nomes[i])}"><abbr title="${escapar(nomes[i])}">${escapar(a)}</abbr></th>`).join('')}</tr></thead><tbody>`;
   dados.matriz.valores.forEach((linha, i) => {
     const total = linha.reduce((s, v) => s + v, 0);
-    html += `<tr><th scope="row" title="${escapar(nomes[i])}">${escapar(nomes[i].split(' ')[0])}</th>`;
+    html += `<tr><th scope="row" title="${escapar(nomes[i])}">${escapar(nomeCurto(porId.get(ids[i])))}</th>`;
     linha.forEach((v, j) => {
       const frac = total ? v / total : 0;
       const fundo = v ? `background:rgba(22,64,96,${(0.08 + 0.92 * frac).toFixed(3)});` : '';
@@ -524,28 +547,45 @@ function ligarControlos(camadaLulc) {
   });
 }
 
-function ligarSeparadores() {
-  const botoes = [...document.querySelectorAll('[role="tab"]')];
-  const ativar = (botao, foco = false) => {
-    for (const b of botoes) {
-      const sel = b === botao;
-      b.setAttribute('aria-selected', String(sel));
-      b.tabIndex = sel ? 0 : -1;
-      document.getElementById(b.getAttribute('aria-controls')).hidden = !sel;
-    }
-    if (foco) botao.focus();
-    estadoApp.separador = botao.id.replace('sep-', '');
+function ligarPainelPrecisao() {
+  const painel = $('#painel-precisao');
+  const abrir = $('#abrir-precisao');
+  const aplicar = (foco) => {
+    painel.hidden = !estadoApp.precisao;
+    abrir.hidden = estadoApp.precisao;
+    abrir.setAttribute('aria-expanded', String(estadoApp.precisao));
+    mapa.invalidateSize();
+    aplicarCortina();
+    if (foco) (estadoApp.precisao ? $('#fechar-precisao') : abrir).focus();
     gravarUrl();
   };
-  botoes.forEach((b, i) => {
-    b.addEventListener('click', () => ativar(b));
-    b.addEventListener('keydown', (e) => {
-      const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (passo) { ativar(botoes[(i + passo + botoes.length) % botoes.length], true); e.preventDefault(); }
+  abrir.addEventListener('click', () => { estadoApp.precisao = true; aplicar(true); });
+  $('#fechar-precisao').addEventListener('click', () => { estadoApp.precisao = false; aplicar(true); });
+  aplicar(false);
+}
+
+function ligarSobre() {
+  const dialogo = $('#sobre');
+  const abrir = (seccao) => {
+    if (!dialogo.open) dialogo.showModal();
+    const alvo = seccao ? document.getElementById(seccao) : null;
+    dialogo.querySelector('.sobre-corpo').scrollTop = 0;
+    if (alvo) alvo.scrollIntoView({ block: 'start' });
+  };
+  $('#abrir-sobre').addEventListener('click', () => abrir(null));
+  for (const b of document.querySelectorAll('[data-abrir-sobre]')) {
+    b.addEventListener('click', () => abrir(b.dataset.abrirSobre));
+  }
+  $('#fechar-sobre').addEventListener('click', () => dialogo.close());
+  // Clique fora da caixa (no fundo escurecido) fecha
+  dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
+  // O indice navega dentro do dialogo sem mexer no endereco (que guarda a vista do mapa)
+  for (const a of dialogo.querySelectorAll('.sobre-indice a')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
-  });
-  const inicialBotao = document.getElementById(`sep-${estadoApp.separador}`) || botoes[0];
-  ativar(inicialBotao);
+  }
 }
 
 function ligarFolha() {

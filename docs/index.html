@@ -18,13 +18,17 @@
   <a class="saltar" href="#painel">Saltar para o painel</a>
 
   <div class="app">
-    <aside id="painel" class="painel" aria-label="Painel de informação">
+    <!-- Painel esquerdo: camadas e classes -->
+    <aside id="painel" class="painel" aria-label="Camadas e classes">
       <header class="cabecalho">
         <button class="pega" type="button" aria-expanded="false" aria-controls="painel-corpo" aria-label="Expandir painel">
           <span aria-hidden="true"></span>
         </button>
-        <h1>Uso e ocupação do solo em Vieira do Minho</h1>
-        <p class="subtitulo">Classificação supervisionada com Random Forest, imagens de 2025, pixel de 10 m</p>
+        <div class="titulo-linha">
+          <h1>Uso e ocupação do solo em Vieira do Minho</h1>
+          <button type="button" class="botao" id="abrir-sobre" aria-haspopup="dialog">Sobre</button>
+        </div>
+        <p class="subtitulo">Random Forest com imagens de 2025, pixel de 10 m</p>
       </header>
 
       <div id="painel-corpo" class="painel-corpo">
@@ -54,64 +58,16 @@
           </div>
         </section>
 
-        <nav class="separadores" role="tablist" aria-label="Secções">
-          <button type="button" role="tab" id="sep-classes" aria-controls="sec-classes" aria-selected="true">Classes</button>
-          <button type="button" role="tab" id="sep-precisao" aria-controls="sec-precisao" aria-selected="false" tabindex="-1">Precisão</button>
-          <button type="button" role="tab" id="sep-metodo" aria-controls="sec-metodo" aria-selected="false" tabindex="-1">Método</button>
-        </nav>
-
-        <section id="sec-classes" class="seccao" role="tabpanel" aria-labelledby="sep-classes">
-          <p class="nota">Área de cada classe no concelho e F1 da avaliação independente. Clica numa classe para a destacar no mapa.</p>
+        <section class="seccao" aria-labelledby="t-classes">
+          <div class="seccao-titulo">
+            <h2 id="t-classes">Classes</h2>
+            <p class="nota">Clica numa classe para a destacar</p>
+          </div>
           <div class="legenda-cabecalho" aria-hidden="true">
-            <span>Classe</span><span>Área</span><span>F1</span>
+            <span>Classe</span><span>Área no concelho</span><span>F1</span>
           </div>
           <ul id="legenda" class="legenda"></ul>
           <p class="nota" id="total-area"></p>
-        </section>
-
-        <section id="sec-precisao" class="seccao" role="tabpanel" aria-labelledby="sep-precisao" hidden>
-          <p>Cada ponto foi previsto por um modelo que nunca o viu. O ponto não entrou no treino nem na escolha dos hiperparâmetros. Os pontos estão agrupados em blocos de 2 km, para que um ponto não seja avaliado por um modelo treinado com o vizinho do lado.</p>
-          <table class="metricas">
-            <caption class="visualmente-oculto">Métricas globais da avaliação independente</caption>
-            <tbody id="metricas"></tbody>
-          </table>
-
-          <h2>Por classe</h2>
-          <table class="tabela">
-            <thead><tr><th scope="col">Classe</th><th scope="col">Precisão</th><th scope="col"><abbr title="Sensibilidade">Sensib.</abbr></th><th scope="col">F1</th><th scope="col">Pontos</th></tr></thead>
-            <tbody id="tabela-classes"></tbody>
-          </table>
-          <p class="nota">Precisão: dos pontos que o modelo pôs numa classe, a parte que é mesmo dessa classe. Sensibilidade: dos pontos de uma classe, a parte que o modelo encontrou.</p>
-
-          <h2>Matriz de confusão</h2>
-          <p class="nota">Linhas: classe registada no ponto. Colunas: classe prevista. A cor mostra a percentagem da linha.</p>
-          <div class="matriz-envolvente">
-            <table class="matriz" id="matriz"></table>
-          </div>
-        </section>
-
-        <section id="sec-metodo" class="seccao texto" role="tabpanel" aria-labelledby="sep-metodo" hidden>
-          <h2>Dados de treino</h2>
-          <p id="metodo-treino"></p>
-          <p>Em cada fold, os pixeis dos polígonos que caem no bloco de teste saem do treino. As métricas usam só os pontos.</p>
-
-          <h2>Variáveis</h2>
-          <p>O modelo usa 46 variáveis. Vêm do Sentinel-2 de 2025, com a mediana anual e a série mensal. Juntam-se o Sentinel-1, o modelo digital de terreno, a altura da vegetação e a estrutura do coberto medida com LiDAR. A COSc 2024 da DGT entra como variável. Comecei com 80 e tirei as que não ajudavam, por importância de permutação.</p>
-
-          <h2>Modelo</h2>
-          <p>Random Forest do scikit-learn com 500 árvores e pesos equilibrados entre classes. Os hiperparâmetros saem de uma grelha avaliada por validação cruzada em blocos espaciais de 2 km.</p>
-
-          <h2>Correções ao mapa</h2>
-          <p>Onde a COSc marca água e o modelo diz outra coisa, o pixel passa a Água. Os caminhos de terra do OpenStreetMap passam a Urbano. Têm a mesma resposta espectral do solo nu e o modelo não os consegue separar.</p>
-
-          <h2>Onde o mapa falha mais</h2>
-          <p>Coníferas, Invasoras, Solo nu e Mato têm F1 de 0,75 ou menos. Parte das coníferas sai como eucalipto ou caducifólias. Solo nu, Mato e Rocha confundem-se entre si nas zonas de serra. As áreas destas classes devem ser lidas com essa margem.</p>
-
-          <h2>Código e relatório</h2>
-          <p>O processo completo, com os resultados e as auditorias, está no <a href="https://github.com/drodrigues704-coder/classificacao-lulc-showcase">repositório do projeto no GitHub</a>.</p>
-
-          <h2>Fontes</h2>
-          <p class="nota">Contém dados Copernicus Sentinel-1 e Sentinel-2 modificados (2025). LiDAR, modelo digital de terreno e COSc 2024 da Direção-Geral do Território. Caminhos do OpenStreetMap. Limite do concelho da CAOP. Imagem de satélite, mapa de fundo e nomes de lugares da Esri.</p>
         </section>
       </div>
     </aside>
@@ -122,10 +78,134 @@
         <span class="cortina-rotulo cortina-esq">Classificação</span>
         <span class="cortina-rotulo cortina-dir">Imagem</span>
       </div>
+      <button type="button" class="botao botao-mapa" id="abrir-precisao" aria-controls="painel-precisao" aria-expanded="true" hidden>Precisão do mapa</button>
       <div id="leitura" class="leitura" aria-live="polite" hidden></div>
       <div id="estado" class="estado" role="status">A carregar a classificação…</div>
     </main>
+
+    <!-- Painel direito: precisao -->
+    <aside id="painel-precisao" class="painel-precisao" aria-labelledby="t-precisao">
+      <header class="cabecalho-precisao">
+        <h2 id="t-precisao">Precisão do mapa</h2>
+        <button type="button" class="botao-icone" id="fechar-precisao" aria-label="Esconder o painel da precisão">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+        </button>
+      </header>
+      <div class="painel-corpo">
+        <section class="seccao">
+          <p class="nota">Avaliação independente: cada ponto foi previsto por um modelo que nunca o viu. Explicação no <button type="button" class="ligacao" data-abrir-sobre="sobre-precisao">Sobre</button>.</p>
+          <dl class="metricas" id="metricas"></dl>
+
+          <h3>Por classe</h3>
+          <table class="tabela">
+            <thead><tr><th scope="col">Classe</th><th scope="col">Precisão</th><th scope="col"><abbr title="Sensibilidade">Sensib.</abbr></th><th scope="col">F1</th><th scope="col">Pontos</th></tr></thead>
+            <tbody id="tabela-classes"></tbody>
+          </table>
+
+          <h3>Matriz de confusão</h3>
+          <p class="nota">Linhas: classe do ponto. Colunas: classe prevista. A cor mostra a percentagem da linha.</p>
+          <div class="matriz-envolvente">
+            <table class="matriz" id="matriz"></table>
+          </div>
+        </section>
+      </div>
+    </aside>
   </div>
+
+  <dialog id="sobre" class="sobre" aria-labelledby="t-sobre">
+    <header class="sobre-cabecalho">
+      <h2 id="t-sobre">Sobre este mapa</h2>
+      <button type="button" class="botao-icone" id="fechar-sobre" aria-label="Fechar">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+      </button>
+    </header>
+    <nav class="sobre-indice" aria-label="Secções do Sobre">
+      <a href="#sobre-usar">Como usar</a>
+      <a href="#sobre-dados">Dados de treino</a>
+      <a href="#sobre-variaveis">Variáveis</a>
+      <a href="#sobre-metodo">Método</a>
+      <a href="#sobre-precisao">Precisão</a>
+      <a href="#sobre-limites">Limitações</a>
+      <a href="#sobre-referencias">Referências</a>
+    </nav>
+    <div class="sobre-corpo texto">
+      <section id="sobre-usar">
+        <h3>Como usar</h3>
+        <ul>
+          <li>Passa o rato pelo mapa para ver a classe de cada pixel no canto de baixo. A linha dessa classe acende-se na legenda.</li>
+          <li>Clica no mapa para ver a classe, a área que ocupa e o F1 dela.</li>
+          <li>Clica numa classe da legenda para a destacar. O resto do concelho fica tapado por um véu. Clica outra vez para voltar ao mapa completo.</li>
+          <li>Liga a cortina e arrasta a barra branca para comparar a classificação com a imagem de fundo. Com o teclado, usa as setas.</li>
+          <li>Os círculos brancos são os pontos levantados no terreno com GNSS RTK. Clica num para ver a classe registada, o dia do levantamento e o que o modelo previu sem ver esse ponto.</li>
+          <li>O endereço da página guarda a vista atual. Copia-o para partilhar exatamente o que estás a ver.</li>
+        </ul>
+      </section>
+
+      <section id="sobre-dados">
+        <h3>Dados de treino</h3>
+        <p id="metodo-treino"></p>
+        <p>Em cada fold, os pixeis dos polígonos que caem no bloco de teste saem do treino. As métricas usam só os pontos.</p>
+      </section>
+
+      <section id="sobre-variaveis">
+        <h3>Variáveis do modelo</h3>
+        <p>O modelo usa 46 variáveis. Comecei com 80 e tirei as que não ajudavam, medindo a importância de cada uma por permutação.</p>
+        <table class="tabela tabela-variaveis">
+          <thead><tr><th scope="col">Grupo</th><th scope="col">Variáveis</th></tr></thead>
+          <tbody>
+            <tr><td>Sentinel-2, mediana de 2025</td><td>B4, B5, B6, B7, B8, B8A, B11, NDRE, NDWI</td></tr>
+            <tr><td>Fenologia anual</td><td>NDVI percentil 5, NDVI percentil 95, NDVI médio, NDRE médio</td></tr>
+            <tr><td>NDVI mensal</td><td>janeiro a junho, novembro, dezembro</td></tr>
+            <tr><td>NDRE mensal</td><td>janeiro, abril a julho, novembro, dezembro</td></tr>
+            <tr><td>Sentinel-1, mediana de 2025</td><td>VV, diferença VV−VH</td></tr>
+            <tr><td>Terreno</td><td>elevação, declive médio, desvio-padrão do declive</td></tr>
+            <tr><td>Altura da vegetação</td><td>média e máxima, do modelo de superfície menos o de terreno</td></tr>
+            <tr><td>LiDAR</td><td>percentil 90 da altura, fração de retornos baixos, médios e altos, intensidade no copado, rugosidade</td></tr>
+            <tr><td>COSc 2024</td><td>classes 213, 312, 321, 500 e 620, como variáveis binárias</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="sobre-metodo">
+        <h3>Método</h3>
+        <p>O classificador é um Random Forest do scikit-learn com 500 árvores e pesos equilibrados entre classes. Os hiperparâmetros saem de uma grelha avaliada por validação cruzada em blocos espaciais de 2 km.</p>
+        <p>O mapa final tem duas correções. Onde a COSc marca água e o modelo diz outra coisa, o pixel passa a Água. Os caminhos de terra do OpenStreetMap passam a Urbano, porque têm a mesma resposta espectral do solo nu.</p>
+      </section>
+
+      <section id="sobre-precisao">
+        <h3>Como ler a precisão</h3>
+        <p>A avaliação é uma validação cruzada aninhada. Os pontos estão agrupados em blocos de 2 km. Cada ponto foi previsto por um modelo que não o viu no treino nem na escolha dos hiperparâmetros. Assim um ponto não é avaliado por um modelo treinado com o vizinho do lado.</p>
+        <p>Precisão é a parte dos pontos postos numa classe que é mesmo dessa classe. Sensibilidade é a parte dos pontos de uma classe que o modelo encontrou. O F1 junta as duas num só valor.</p>
+      </section>
+
+      <section id="sobre-limites">
+        <h3>Limitações</h3>
+        <p>Coníferas, Invasoras, Solo nu e Mato têm F1 de 0,75 ou menos. Parte das coníferas sai como eucalipto ou caducifólias. Solo nu, Mato e Rocha confundem-se entre si nas zonas de serra.</p>
+        <p>Os pontos estão concentrados. Metade do concelho fica a mais de 1 km do ponto mais próximo. Com os polígonos, essa parte desce para 26%. A avaliação mede o desempenho perto dos dados de treino. Nas zonas sem amostras, sobretudo a leste e a sul, o mapa pode ser pior do que as métricas indicam.</p>
+        <p>As áreas são contagens de pixeis. Não têm o ajuste pelo erro de classificação que Olofsson et al. (2014) recomendam.</p>
+      </section>
+
+      <section id="sobre-fontes">
+        <h3>Fontes dos dados</h3>
+        <p>Contém dados Copernicus Sentinel-1 e Sentinel-2 modificados (2025), processados no Google Earth Engine. LiDAR, modelos de elevação e COSc 2024 da Direção-Geral do Território. Caminhos do OpenStreetMap. Limite do concelho da CAOP. Imagem de satélite, mapa de fundo e nomes de lugares da Esri.</p>
+        <p>O processo completo, com resultados e auditorias, está no <a href="https://github.com/drodrigues704-coder/classificacao-lulc-showcase">repositório do projeto no GitHub</a>.</p>
+      </section>
+
+      <section id="sobre-referencias">
+        <h3>Referências</h3>
+        <ul class="referencias">
+          <li>Breiman, L. (2001). Random forests. <i>Machine Learning</i>, 45(1), 5–32. <a href="https://doi.org/10.1023/A:1010933404324">doi:10.1023/A:1010933404324</a></li>
+          <li>De Luca, G., Silva, J. M. N., Di Fazio, S., &amp; Modica, G. (2022). Integrated use of Sentinel-1 and Sentinel-2 data and open-source machine learning algorithms for land cover mapping in a Mediterranean region. <i>European Journal of Remote Sensing</i>, 55(1), 52–70. <a href="https://doi.org/10.1080/22797254.2021.2018667">doi:10.1080/22797254.2021.2018667</a></li>
+          <li>Drusch, M., et al. (2012). Sentinel-2: ESA's optical high-resolution mission for GMES operational services. <i>Remote Sensing of Environment</i>, 120, 25–36. <a href="https://doi.org/10.1016/j.rse.2011.11.026">doi:10.1016/j.rse.2011.11.026</a></li>
+          <li>Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S., Thau, D., &amp; Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for everyone. <i>Remote Sensing of Environment</i>, 202, 18–27. <a href="https://doi.org/10.1016/j.rse.2017.06.031">doi:10.1016/j.rse.2017.06.031</a></li>
+          <li>Olofsson, P., Foody, G. M., Herold, M., Stehman, S. V., Woodcock, C. E., &amp; Wulder, M. A. (2014). Good practices for estimating area and assessing accuracy of land change. <i>Remote Sensing of Environment</i>, 148, 42–57. <a href="https://doi.org/10.1016/j.rse.2014.02.015">doi:10.1016/j.rse.2014.02.015</a></li>
+          <li>Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. <i>Journal of Machine Learning Research</i>, 12, 2825–2830.</li>
+          <li>Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. <i>Ecography</i>, 40(8), 913–929. <a href="https://doi.org/10.1111/ecog.02881">doi:10.1111/ecog.02881</a></li>
+          <li>Varma, S., &amp; Simon, R. (2006). Bias in error estimation when using cross-validation for model selection. <i>BMC Bioinformatics</i>, 7, 91. <a href="https://doi.org/10.1186/1471-2105-7-91">doi:10.1186/1471-2105-7-91</a></li>
+        </ul>
+      </section>
+    </div>
+  </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="app.js"></script>

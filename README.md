@@ -8,6 +8,14 @@ dados de treino, parametrizações) é conhecimento técnico proprietário e nã
 está incluído aqui. O contacto para propostas noutras áreas está no fim da
 página.
 
+## Mapa interativo
+
+A classificação pode ser explorada no browser, sem instalar nada, em
+[drodrigues704-coder.github.io/classificacao-lulc-showcase](https://drodrigues704-coder.github.io/classificacao-lulc-showcase/).
+Permite comparar o mapa com a imagem de satélite ou com o Sentinel-2 de 2025.
+Para cada classe mostra a área no concelho e o F1 da avaliação independente.
+Também tem os 427 pontos levantados no terreno com RTK.
+
 ## O que é
 
 Uma classificação de uso e ocupação do solo que junta pontos de treino

@@ -1,0 +1,304 @@
+{
+ "limites_imagem": [
+  [
+   41.54482017507429,
+   -8.260813678730756
+  ],
+  [
+   41.70483080378405,
+   -7.958415826218229
+  ]
+ ],
+ "grelha_3857": {
+  "x0": -919589.5722544169,
+  "y0": 5116866.566879627,
+  "dx": 13.379481303129548,
+  "dy": 13.379481303129548,
+  "largura": 2516,
+  "altura": 1781
+ },
+ "classes": [
+  {
+   "id": "Agricola",
+   "codigo": 0,
+   "nome": "Agrícola",
+   "cor": "#ffde59",
+   "descricao": "Culturas agrícolas",
+   "area_ha": 1536.4,
+   "area_pct": 7.1,
+   "precisao": 0.95,
+   "sensibilidade": 0.92,
+   "f1": 0.93,
+   "pontos": 62
+  },
+  {
+   "id": "Agua",
+   "codigo": 1,
+   "nome": "Água",
+   "cor": "#2a78d6",
+   "descricao": "Linhas e massas de água",
+   "area_ha": 397.16,
+   "area_pct": 1.84,
+   "precisao": 1.0,
+   "sensibilidade": 1.0,
+   "f1": 1.0,
+   "pontos": 67
+  },
+  {
+   "id": "Caducifolias",
+   "codigo": 2,
+   "nome": "Caducifólias",
+   "cor": "#4caf50",
+   "descricao": "Quercus robur, Q. rubra, Castanea sativa, Betula celtiberica e outras folhosas",
+   "area_ha": 4177.24,
+   "area_pct": 19.31,
+   "precisao": 0.78,
+   "sensibilidade": 0.81,
+   "f1": 0.8,
+   "pontos": 96
+  },
+  {
+   "id": "Coniferas",
+   "codigo": 3,
+   "nome": "Coníferas",
+   "cor": "#1b4d3e",
+   "descricao": "Pinus pinaster, P. sylvestris, Cedrus sp. e outras resinosas",
+   "area_ha": 1240.77,
+   "area_pct": 5.74,
+   "precisao": 0.68,
+   "sensibilidade": 0.62,
+   "f1": 0.65,
+   "pontos": 95
+  },
+  {
+   "id": "Eucalipto",
+   "codigo": 4,
+   "nome": "Eucalipto",
+   "cor": "#7e57c2",
+   "descricao": "Eucalyptus globulus",
+   "area_ha": 2427.1,
+   "area_pct": 11.22,
+   "precisao": 0.76,
+   "sensibilidade": 0.85,
+   "f1": 0.8,
+   "pontos": 86
+  },
+  {
+   "id": "Invasoras",
+   "codigo": 5,
+   "nome": "Invasoras",
+   "cor": "#d32f2f",
+   "descricao": "Acacia dealbata, A. melanoxylon, Robinia pseudoacacia",
+   "area_ha": 2294.19,
+   "area_pct": 10.61,
+   "precisao": 0.76,
+   "sensibilidade": 0.61,
+   "f1": 0.68,
+   "pontos": 69
+  },
+  {
+   "id": "Mato/Veg. rasteira",
+   "codigo": 6,
+   "nome": "Mato e vegetação rasteira",
+   "cor": "#a69b4c",
+   "descricao": "Vegetação arbustiva rasteira",
+   "area_ha": 5464.43,
+   "area_pct": 25.26,
+   "precisao": 0.74,
+   "sensibilidade": 0.76,
+   "f1": 0.75,
+   "pontos": 97
+  },
+  {
+   "id": "Rocha",
+   "codigo": 7,
+   "nome": "Rocha",
+   "cor": "#8c8c8c",
+   "descricao": "Afloramentos rochosos",
+   "area_ha": 1091.33,
+   "area_pct": 5.05,
+   "precisao": 0.82,
+   "sensibilidade": 0.7,
+   "f1": 0.75,
+   "pontos": 57
+  },
+  {
+   "id": "Solo nu/pouca veg",
+   "codigo": 8,
+   "nome": "Solo nu ou pouca vegetação",
+   "cor": "#d9c7a3",
+   "descricao": "Solo exposto ou com vegetação esparsa",
+   "area_ha": 2244.55,
+   "area_pct": 10.38,
+   "precisao": 0.66,
+   "sensibilidade": 0.7,
+   "f1": 0.68,
+   "pontos": 113
+  },
+  {
+   "id": "Urbano",
+   "codigo": 9,
+   "nome": "Urbano",
+   "cor": "#1a1a1a",
+   "descricao": "Zonas edificadas e caminhos não pavimentados",
+   "area_ha": 757.09,
+   "area_pct": 3.5,
+   "precisao": 0.85,
+   "sensibilidade": 0.98,
+   "f1": 0.91,
+   "pontos": 57
+  }
+ ],
+ "area_total_ha": 21630.26,
+ "metricas": {
+  "acuracia": 0.782,
+  "kappa": 0.756,
+  "f1_macro": 0.796
+ },
+ "matriz": {
+  "classes": [
+   "Agricola",
+   "Agua",
+   "Caducifolias",
+   "Coniferas",
+   "Eucalipto",
+   "Invasoras",
+   "Mato/Veg. rasteira",
+   "Rocha",
+   "Solo nu/pouca veg",
+   "Urbano"
+  ],
+  "valores": [
+   [
+    57,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    0
+   ],
+   [
+    0,
+    67,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    78,
+    12,
+    0,
+    4,
+    0,
+    0,
+    0,
+    2
+   ],
+   [
+    0,
+    0,
+    11,
+    59,
+    14,
+    8,
+    1,
+    0,
+    2,
+    0
+   ],
+   [
+    0,
+    0,
+    3,
+    9,
+    73,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    6,
+    7,
+    8,
+    42,
+    3,
+    0,
+    3,
+    0
+   ],
+   [
+    2,
+    0,
+    0,
+    0,
+    1,
+    0,
+    74,
+    1,
+    19,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6,
+    40,
+    11,
+    0
+   ],
+   [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    16,
+    8,
+    79,
+    8
+   ],
+   [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    56
+   ]
+  ]
+ },
+ "pontos": {
+  "total": 799,
+  "rtk": 427,
+  "sig": 372,
+  "dias_campo": 11,
+  "primeiro_dia": "2026-07-24",
+  "ultimo_dia": "2026-08-03"
+ },
+ "poligonos": 554,
+ "pixeis_poligonos": 3774
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uso e ocupação do solo em Vieira do Minho</title>
+  <meta name="description" content="Mapa interativo da classificação de uso e ocupação do solo do concelho de Vieira do Minho, a 10 m, com Random Forest, Sentinel-2 e LiDAR.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='8' height='8' fill='%231b4d3e'/%3E%3Crect x='8' width='8' height='8' fill='%23ffde59'/%3E%3Crect y='8' width='8' height='8' fill='%237e57c2'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%232a78d6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <a class="saltar" href="#painel">Saltar para o painel</a>
+
+  <div class="app">
+    <aside id="painel" class="painel" aria-label="Painel de informação">
+      <header class="cabecalho">
+        <button class="pega" type="button" aria-expanded="false" aria-controls="painel-corpo" aria-label="Expandir painel">
+          <span aria-hidden="true"></span>
+        </button>
+        <h1>Uso e ocupação do solo em Vieira do Minho</h1>
+        <p class="subtitulo">Classificação supervisionada com Random Forest, imagens de 2025, pixel de 10 m</p>
+      </header>
+
+      <div id="painel-corpo" class="painel-corpo">
+        <section class="camadas" aria-labelledby="t-camadas">
+          <h2 id="t-camadas" class="visualmente-oculto">Camadas do mapa</h2>
+
+          <fieldset class="segmentado">
+            <legend>Imagem de fundo</legend>
+            <label><input type="radio" name="fundo" value="sat" checked><span>Satélite</span></label>
+            <label><input type="radio" name="fundo" value="s2"><span>Sentinel-2 2025</span></label>
+            <label><input type="radio" name="fundo" value="mapa"><span>Mapa</span></label>
+          </fieldset>
+
+          <div class="linha-controlo">
+            <label for="opacidade">Opacidade da classificação</label>
+            <output id="opacidade-valor" for="opacidade">85%</output>
+          </div>
+          <input id="opacidade" type="range" min="0" max="100" step="5" value="85">
+
+          <div class="interruptores">
+            <label class="caixa"><input type="checkbox" id="cortina"> Cortina para comparar com a imagem</label>
+            <label class="caixa"><input type="checkbox" id="pontos-rtk" checked>
+              <span class="marca marca-rtk" aria-hidden="true"></span> Pontos levantados no terreno <span class="contagem" id="n-rtk"></span></label>
+            <label class="caixa"><input type="checkbox" id="pontos-sig">
+              <span class="marca marca-sig" aria-hidden="true"></span> Pontos marcados no SIG <span class="contagem" id="n-sig"></span></label>
+            <label class="caixa"><input type="checkbox" id="nomes" checked> Nomes de lugares</label>
+          </div>
+        </section>
+
+        <nav class="separadores" role="tablist" aria-label="Secções">
+          <button type="button" role="tab" id="sep-classes" aria-controls="sec-classes" aria-selected="true">Classes</button>
+          <button type="button" role="tab" id="sep-precisao" aria-controls="sec-precisao" aria-selected="false" tabindex="-1">Precisão</button>
+          <button type="button" role="tab" id="sep-metodo" aria-controls="sec-metodo" aria-selected="false" tabindex="-1">Método</button>
+        </nav>
+
+        <section id="sec-classes" class="seccao" role="tabpanel" aria-labelledby="sep-classes">
+          <p class="nota">Área de cada classe no concelho e F1 da avaliação independente. Clica numa classe para a destacar no mapa.</p>
+          <div class="legenda-cabecalho" aria-hidden="true">
+            <span>Classe</span><span>Área</span><span>F1</span>
+          </div>
+          <ul id="legenda" class="legenda"></ul>
+          <p class="nota" id="total-area"></p>
+        </section>
+
+        <section id="sec-precisao" class="seccao" role="tabpanel" aria-labelledby="sep-precisao" hidden>
+          <p>Cada ponto foi previsto por um modelo que nunca o viu. O ponto não entrou no treino nem na escolha dos hiperparâmetros. Os pontos estão agrupados em blocos de 2 km, para que um ponto não seja avaliado por um modelo treinado com o vizinho do lado.</p>
+          <table class="metricas">
+            <caption class="visualmente-oculto">Métricas globais da avaliação independente</caption>
+            <tbody id="metricas"></tbody>
+          </table>
+
+          <h2>Por classe</h2>
+          <table class="tabela">
+            <thead><tr><th scope="col">Classe</th><th scope="col">Precisão</th><th scope="col"><abbr title="Sensibilidade">Sensib.</abbr></th><th scope="col">F1</th><th scope="col">Pontos</th></tr></thead>
+            <tbody id="tabela-classes"></tbody>
+          </table>
+          <p class="nota">Precisão: dos pontos que o modelo pôs numa classe, a parte que é mesmo dessa classe. Sensibilidade: dos pontos de uma classe, a parte que o modelo encontrou.</p>
+
+          <h2>Matriz de confusão</h2>
+          <p class="nota">Linhas: classe registada no ponto. Colunas: classe prevista. A cor mostra a percentagem da linha.</p>
+          <div class="matriz-envolvente">
+            <table class="matriz" id="matriz"></table>
+          </div>
+        </section>
+
+        <section id="sec-metodo" class="seccao texto" role="tabpanel" aria-labelledby="sep-metodo" hidden>
+          <h2>Dados de treino</h2>
+          <p id="metodo-treino"></p>
+          <p>Em cada fold, os pixeis dos polígonos que caem no bloco de teste saem do treino. As métricas usam só os pontos.</p>
+
+          <h2>Variáveis</h2>
+          <p>O modelo usa 46 variáveis. Vêm do Sentinel-2 de 2025, com a mediana anual e a série mensal. Juntam-se o Sentinel-1, o modelo digital de terreno, a altura da vegetação e a estrutura do coberto medida com LiDAR. A COSc 2024 da DGT entra como variável. Comecei com 80 e tirei as que não ajudavam, por importância de permutação.</p>
+
+          <h2>Modelo</h2>
+          <p>Random Forest do scikit-learn com 500 árvores e pesos equilibrados entre classes. Os hiperparâmetros saem de uma grelha avaliada por validação cruzada em blocos espaciais de 2 km.</p>
+
+          <h2>Correções ao mapa</h2>
+          <p>Onde a COSc marca água e o modelo diz outra coisa, o pixel passa a Água. Os caminhos de terra do OpenStreetMap passam a Urbano. Têm a mesma resposta espectral do solo nu e o modelo não os consegue separar.</p>
+
+          <h2>Onde o mapa falha mais</h2>
+          <p>Coníferas, Invasoras, Solo nu e Mato têm F1 de 0,75 ou menos. Parte das coníferas sai como eucalipto ou caducifólias. Solo nu, Mato e Rocha confundem-se entre si nas zonas de serra. As áreas destas classes devem ser lidas com essa margem.</p>
+
+          <h2>Código e relatório</h2>
+          <p>O processo completo, com os resultados e as auditorias, está no <a href="https://github.com/drodrigues704-coder/classificacao-lulc-showcase">repositório do projeto no GitHub</a>.</p>
+
+          <h2>Fontes</h2>
+          <p class="nota">Contém dados Copernicus Sentinel-1 e Sentinel-2 modificados (2025). LiDAR, modelo digital de terreno e COSc 2024 da Direção-Geral do Território. Caminhos do OpenStreetMap. Limite do concelho da CAOP. Imagem de satélite, mapa de fundo e nomes de lugares da Esri.</p>
+        </section>
+      </div>
+    </aside>
+
+    <main class="mapa-envolvente">
+      <div id="mapa" class="mapa" role="region" aria-label="Mapa da classificação"></div>
+      <div id="cortina-barra" class="cortina-barra" role="slider" tabindex="0" aria-label="Posição da cortina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden>
+        <span class="cortina-rotulo cortina-esq">Classificação</span>
+        <span class="cortina-rotulo cortina-dir">Imagem</span>
+      </div>
+      <div id="leitura" class="leitura" aria-live="polite" hidden></div>
+      <div id="estado" class="estado" role="status">A carregar a classificação…</div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

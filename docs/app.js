@@ -372,16 +372,14 @@ function criarLegenda(dados, porId, raster, camadaLulc) {
   for (const c of ordenadas) {
     const li = document.createElement('li');
     li.dataset.codigo = c.codigo;
-    const baixo = c.f1 < F1_BAIXO;
     li.innerHTML = `<button type="button" aria-pressed="false"
-        aria-label="${escapar(c.nome)}: ${fmtInteiro.format(c.area_ha)} hectares, ${fmtPct.format(c.area_pct)}% do concelho, F1 ${fmt2.format(c.f1)}. Destacar esta classe no mapa."
+        aria-label="${escapar(c.nome)}: ${fmtInteiro.format(c.area_ha)} hectares, ${fmtPct.format(c.area_pct)}% do concelho. Destacar esta classe no mapa."
         title="${escapar(c.descricao)}">
       <span class="nome"><span class="amostra" style="background:${c.cor}"></span><span>${escapar(c.nome)}</span></span>
       <span class="area">
         <span class="area-texto">${fmtInteiro.format(c.area_ha)} ha <small>${fmtPct.format(c.area_pct)}%</small></span>
         <span class="barra"><span style="width:${(100 * c.area_pct / maxPct).toFixed(1)}%"></span></span>
       </span>
-      <span class="f1${baixo ? ' baixo' : ''}">${fmt2.format(c.f1)}</span>
     </button>`;
     li.querySelector('button').addEventListener('click', () => {
       estadoApp.classe = estadoApp.classe === c.id ? null : c.id;
@@ -391,7 +389,7 @@ function criarLegenda(dados, porId, raster, camadaLulc) {
     lista.appendChild(li);
     itensLegenda.set(c.codigo, li);
   }
-  $('#total-area').textContent = `Área classificada: ${fmtInteiro.format(dados.area_total_ha)} ha. As áreas são contadas no raster original de 10 m. F1 abaixo de ${fmt2.format(F1_BAIXO)} a vermelho.`;
+  $('#total-area').textContent = `Área classificada: ${fmtInteiro.format(dados.area_total_ha)} ha. As áreas são contadas no raster original de 10 m.`;
   if (estadoApp.classe) aplicarIsolamento(porId, camadaLulc);
 }
 

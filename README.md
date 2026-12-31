@@ -3,9 +3,10 @@
 **Este é um repositório de demonstração (portfólio técnico).** Mostra a
 metodologia, os resultados e o processo de validação de um serviço de
 classificação de uso e ocupação do solo (LULC) desenvolvido e testado para o
-concelho de Vieira do Minho, Portugal. O pipeline de processamento (scripts,
-dados de treino, parametrizações) é conhecimento técnico proprietário e não
-está incluído aqui. O contacto para propostas noutras áreas está no fim da
+concelho de Vieira do Minho, Portugal. Os scripts e as parametrizações do
+pipeline são conhecimento técnico proprietário. Não estão incluídos aqui. Os
+pontos de treino aparecem no mapa interativo, com a localização e a classe de
+cada um. O contacto para propostas noutras áreas está no fim da
 página.
 
 ## Mapa interativo
@@ -338,9 +339,10 @@ copa densa ou em encostas íngremes.
 
 ## Sobre este repositório
 
-O pipeline completo (scripts de processamento, dados de treino,
-parametrizações, scripts de diagnóstico e auditoria) não está neste
-repositório. As imagens em `output/` são exemplos do mapa final de Vieira do
+O pipeline completo não está neste repositório. Ficam de fora os scripts de
+processamento, diagnóstico e auditoria, com as respetivas parametrizações. Os
+pontos de treino estão em `docs/data/pontos.geojson`, sem os dados do recetor
+GNSS, para o mapa interativo os poder mostrar. As imagens em `output/` são exemplos do mapa final de Vieira do
 Minho.
 
 Para uma proposta de serviço de classificação LULC para outra área,
